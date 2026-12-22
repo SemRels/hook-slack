@@ -8,9 +8,22 @@
 
 Posts a release announcement to Slack using an incoming webhook.
 
-This plugin is distributed as the standalone Go binary `semrel-plugin-hook-slack`. Semrel executes the binary as a subprocess, provides plugin configuration through `SEMREL_PLUGIN_*` environment variables, provides release context through `SEMREL_*` environment variables, reads standard output, and treats exit code `0` as success and any non-zero exit code as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
+This plugin is distributed as the standalone Go binary
+`semrel-plugin-hook-slack`. Semrel executes the binary as a subprocess, provides
+plugin configuration through `SEMREL_PLUGIN_*` environment variables, provides
+release context through `SEMREL_*` environment variables, reads standard output,
+and treats exit code `0` as success and any non-zero exit code as failure.
+Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
 
 ## Installation
+
+```sh
+semrel plugin install @semrel/hook-slack
+```
+
+This installs the binary from the registry and records its checksums in
+`.semrel.lock`. See the [plugin documentation] for configuration, prerequisites,
+and dry-run behavior.
 
 ### Binary
 
@@ -20,13 +33,15 @@ go install github.com/SemRels/hook-slack/cmd/plugin@latest
 
 ### Docker
 
-Pre-built, multi-platform images (linux/amd64, linux/arm64) are published to the GitHub Container Registry on every release:
+Pre-built, multi-platform images (linux/amd64, linux/arm64) are published to the
+GitHub Container Registry on every release:
 
 ```bash
 docker pull ghcr.io/semrels/hook-slack:latest
 ```
 
-Images are signed with [cosign](https://github.com/sigstore/cosign) and include a full SBOM attestation. Verify the signature:
+Images are signed with [cosign](https://github.com/sigstore/cosign) and include
+a full SBOM attestation. Verify the signature:
 
 ```bash
 cosign verify ghcr.io/semrels/hook-slack:latest \
@@ -52,7 +67,10 @@ plugins:
 
 ## Options
 
-Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passes each entry to the plugin as the environment variable shown in the table, so you can also set that variable directly (for example in your CI environment) instead of using `args`.
+Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
+passes each entry to the plugin as the environment variable shown in the table,
+so you can also set that variable directly (for example in your CI environment)
+instead of using `args`.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
@@ -65,7 +83,9 @@ Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passe
 
 ## Retry behavior
 
-The plugin retries transient failures caused by network errors or HTTP `5xx` responses. HTTP `2xx` and `4xx` responses are not retried. Each retry attempt is logged to standard error.
+The plugin retries transient failures caused by network errors or HTTP `5xx`
+responses. HTTP `2xx` and `4xx` responses are not retried. Each retry attempt is
+logged to standard error.
 
 ## `SEMREL_*` release context used
 
@@ -79,8 +99,11 @@ The plugin retries transient failures caused by network errors or HTTP `5xx` res
 
 ## Example behavior
 
-The plugin sends a formatted Slack message with the release tag and changelog summary. In dry-run mode it prints the payload instead of calling the webhook.
+The plugin sends a formatted Slack message with the release tag and changelog
+summary. In dry-run mode it prints the payload instead of calling the webhook.
 
 ## License
 
 Apache-2.0
+
+[plugin documentation]: https://www.semrel.io/plugins/hooks/hook-slack/
