@@ -102,6 +102,14 @@ logged to standard error.
 The plugin sends a formatted Slack message with the release tag and changelog
 summary. In dry-run mode it prints the payload instead of calling the webhook.
 
+## Protocol
+
+The plugin speaks the gRPC plugin protocol (ADR-001) with semrel cores that
+support it and serves `HooksPlugin.OnSuccess` (`OnFail` is a no-op). With older
+cores it falls back to the environment-variable protocol, so behavior is
+unchanged. In gRPC mode, settings missing from the release context (for
+example `SEMREL_PLUGIN_WEBHOOK_URL`) are still read from the environment.
+
 ## License
 
 Apache-2.0
