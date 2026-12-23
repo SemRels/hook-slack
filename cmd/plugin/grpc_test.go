@@ -90,15 +90,21 @@ func TestGRPCOnSuccess(t *testing.T) {
 func TestGRPCOnSuccessWebhookFromEnvironment(t *testing.T) {
 	bin := sdktest.Build(t, ".")
 	srv, rec := newSlackServer(t, http.StatusOK)
-	p := sdktest.StartGRPC(t, bin, map[string]string{"SEMREL_PLUGIN_WEBHOOK_URL": srv.URL})
+	// Plugin settings may come from the process env; release context never does.
+	p := sdktest.StartGRPC(t, bin, map[string]string{
+		"SEMREL_PLUGIN_WEBHOOK_URL": srv.URL,
+		"SEMREL_VERSION":            "9.9.9",
+		"SEMREL_DRY_RUN":            "true",
+	})
 
 	if _, err := p.Hooks().OnSuccess(context.Background(), &semrelv1.OnSuccessRequest{
 		Ctx: &semrelv1.ReleaseContext{Version: "1.2.3"},
 	}); err != nil {
 		t.Fatalf("OnSuccess: %v", err)
 	}
-	if len(rec.requests()) != 1 {
-		t.Fatalf("expected one slack request, got %q", rec.requests())
+	reqs := rec.requests()
+	if len(reqs) != 1 || !strings.Contains(reqs[0], "1.2.3 released") {
+		t.Fatalf("expected one slack request for 1.2.3, got %q", reqs)
 	}
 }
 
@@ -144,18 +150,12 @@ func TestGRPCOnSuccessFailure(t *testing.T) {
 	}
 }
 
-func TestLegacyBinary(t *testing.T) {
+func TestRunWithoutCookie(t *testing.T) {
 	bin := sdktest.Build(t, ".")
-	srv, rec := newSlackServer(t, http.StatusOK)
-
-	res := sdktest.RunLegacy(t, bin, map[string]string{
-		"SEMREL_PLUGIN_WEBHOOK_URL": srv.URL,
-		"SEMREL_VERSION":            "v1.2.3",
-	})
-	if res.ExitCode != 0 || res.Stdout != "" || res.Stderr != "plugin_schema_version=1\n" {
-		t.Fatalf("unexpected legacy result: %+v", res)
+	if res := sdktest.RunWithoutCookie(t, bin); res.ExitCode != 2 {
+		t.Fatalf("expected exit 2 without cookie, got %+v", res)
 	}
-	if len(rec.requests()) != 1 {
-		t.Fatalf("expected one slack request, got %q", rec.requests())
+	if res := sdktest.RunWithoutCookie(t, bin, "--version"); res.Stdout != pluginName+" dev\n" {
+		t.Fatalf("unexpected --version output: %+v", res)
 	}
 }

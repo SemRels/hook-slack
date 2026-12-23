@@ -8,7 +8,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -19,8 +20,8 @@ import (
 
 const runTimeout = 30 * time.Second
 
-// hooksServer serves HooksPlugin over gRPC by running the same env-based
-// logic as the legacy protocol.
+// hooksServer serves HooksPlugin over gRPC. The release context and plugin
+// settings reach the env-style logic through sdk.Getenv.
 type hooksServer struct {
 	semrelv1.UnimplementedHooksPluginServer
 }
@@ -30,9 +31,7 @@ func (hooksServer) OnSuccess(ctx context.Context, req *semrelv1.OnSuccessRequest
 	defer cancel()
 
 	var stdout, stderr bytes.Buffer
-	code := run(ctx, contextGetenv(req.GetCtx(), os.LookupEnv), &stdout, &stderr)
-	// Keep forwarding diagnostics to the host like in legacy mode.
-	_, _ = os.Stderr.Write(stderr.Bytes())
+	code := run(ctx, sdk.Getenv(req.GetCtx()), &stdout, io.MultiWriter(os.Stderr, &stderr))
 
 	report := &semrelv1.ExecutionReport{Output: stdout.String()}
 	if req.GetCtx().GetDryRun() && json.Valid(bytes.TrimSpace(stdout.Bytes())) {
@@ -40,7 +39,7 @@ func (hooksServer) OnSuccess(ctx context.Context, req *semrelv1.OnSuccessRequest
 	}
 	resp := &semrelv1.OnSuccessResponse{Report: report}
 	if code != 0 {
-		return resp, fmt.Errorf("hook-slack: exit code %d: %s", code, lastLine(stderr.String()))
+		return resp, errors.New(lastLine(stderr.String()))
 	}
 	return resp, nil
 }
@@ -48,20 +47,6 @@ func (hooksServer) OnSuccess(ctx context.Context, req *semrelv1.OnSuccessRequest
 // OnFail is a no-op: hook-slack only sends release success notifications.
 func (hooksServer) OnFail(context.Context, *semrelv1.OnFailRequest) (*semrelv1.OnFailResponse, error) {
 	return &semrelv1.OnFailResponse{}, nil
-}
-
-// contextGetenv returns a getenv backed by the ReleaseContext env map that
-// falls back to the process environment (lookup) for keys the map lacks,
-// e.g. a webhook URL provided only via the environment.
-func contextGetenv(rc *semrelv1.ReleaseContext, lookup func(string) (string, bool)) func(string) string {
-	env := sdk.EnvFromContext(rc)
-	return func(key string) string {
-		if v, ok := env[key]; ok {
-			return v
-		}
-		v, _ := lookup(key)
-		return v
-	}
 }
 
 func lastLine(s string) string {

@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -100,14 +99,7 @@ func main() {
 		SchemaVersion:  pluginSchemaVersion,
 		SupportsDryRun: true,
 		Hooks:          hooksServer{},
-		Legacy:         runLegacy,
 	})
-}
-
-func runLegacy() int {
-	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
-	defer cancel()
-	return run(ctx, os.Getenv, os.Stdout, os.Stderr)
 }
 
 func isDryRun(raw string) bool {

@@ -2,7 +2,7 @@ module github.com/SemRels/hook-slack
 
 go 1.27.2
 
-require github.com/SemRels/semrel-api v0.1.6-0.20261223212625-01a6e81e2ce5
+require github.com/SemRels/semrel-api v0.1.6-0.20261223221617-572e9b3aae87
 
 require (
 	github.com/fatih/color v1.13.0 // indirect
