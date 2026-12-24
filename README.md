@@ -120,8 +120,8 @@ summary. In dry-run mode it prints the payload instead of calling the webhook.
 ## Protocol
 
 The plugin speaks only the semrel gRPC plugin protocol (ADR-001) and serves
-`HooksPlugin.OnSuccess` (`OnFail` is a no-op). It requires a semrel core with
-gRPC plugin support (SemRels/semrel#432); the legacy env/stdout/exit-code
+`HooksPlugin.OnSuccess` (`OnFail` is a no-op). It requires semrel 0.33.0
+or later; the legacy env/stdout/exit-code
 protocol is no longer supported. Running the binary directly prints a hint
 and exits with code 2; `--version` and `--info` print the plugin version and
 metadata. `SEMREL_PLUGIN_*` environment variables remain a valid settings
