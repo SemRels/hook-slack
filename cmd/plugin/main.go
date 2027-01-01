@@ -10,15 +10,21 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	plugin "github.com/SemRels/hook-slack/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "hook-slack"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 type notifier interface {
 	Notify(context.Context, string, string, string) error
@@ -87,9 +93,13 @@ func run(ctx context.Context, getenv func(string) string, stdout, stderr io.Writ
 }
 
 func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	os.Exit(run(ctx, os.Getenv, os.Stdout, os.Stderr))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Hooks:          hooksServer{},
+	})
 }
 
 func isDryRun(raw string) bool {
